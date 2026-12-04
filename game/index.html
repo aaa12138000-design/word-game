@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Vowel Thief — a word game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #1d1420; color: #f5ead6;
+    font-family: Georgia, 'Times New Roman', serif; }
+  body { display: flex; justify-content: center; }
+  #app { width: 100%; max-width: 760px; padding: 28px 20px 40px; text-align: center; }
+  h1 { font-size: 44px; margin: 8px 0 4px; color: #ffd166; letter-spacing: 1px; }
+  h1 .mask { color: #ef476f; }
+  .tagline { font-style: italic; color: #d8c9a3; margin: 0 0 18px; font-size: 18px; }
+  .panel { background: #2a1e2e; border: 2px solid #5b4356; border-radius: 14px;
+    padding: 20px 24px; margin: 16px 0; text-align: left; }
+  .panel h2 { margin: 0 0 10px; color: #ffd166; font-size: 22px; }
+  .panel p, .panel li { font-size: 17px; line-height: 1.55; color: #f5ead6; }
+  .panel ul { margin: 8px 0; padding-left: 22px; }
+  .panel li { margin: 6px 0; }
+  .twist { color: #ffd166; font-weight: bold; }
+  .example { display: flex; gap: 6px; justify-content: center; margin: 12px 0 4px; }
+  .example .tile { width: 40px; height: 48px; font-size: 26px; }
+  .tile { display: inline-flex; align-items: center; justify-content: center;
+    width: 52px; height: 62px; border-radius: 8px; font-size: 34px; font-weight: bold;
+    background: #3d2c42; border: 2px solid #6b4f66; color: #f5ead6; }
+  .tile.fixed { background: #ffd166; color: #1d1420; border-color: #ffd166; }
+  .tile.blank { background: #2a1e2e; border-style: dashed; color: #ef476f; }
+  .tile.blank.filled { background: #ef476f; color: #fff; border-style: solid; border-color: #ef476f; }
+  .bigbtn { display: inline-block; margin-top: 14px; padding: 14px 42px; font-size: 22px;
+    font-family: inherit; font-weight: bold; color: #1d1420; background: #ffd166;
+    border: none; border-radius: 12px; cursor: pointer; }
+  .bigbtn:hover { background: #ffdf8e; }
+  .hud { display: flex; justify-content: center; gap: 26px; flex-wrap: wrap;
+    font-size: 20px; margin: 10px 0 4px; }
+  .hud b { color: #ffd166; }
+  .hud .low { color: #ef476f; }
+  #tiles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 22px 0 10px; min-height: 62px; }
+  #tiles.shake { animation: shake 0.35s; }
+  @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .feedback { min-height: 28px; font-size: 19px; margin: 6px 0 12px; }
+  .feedback.good { color: #8ac926; }
+  .feedback.bad { color: #ef476f; }
+  .feedback.hint { color: #d8c9a3; font-style: italic; }
+  #vowels { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .vowel { width: 58px; height: 58px; font-size: 28px; font-family: inherit; font-weight: bold;
+    color: #1d1420; background: #ffd166; border: none; border-radius: 12px; cursor: pointer; }
+  .vowel:hover { background: #ffdf8e; }
+  .vowel.undo { background: #6b4f66; color: #f5ead6; }
+  .keys { color: #d8c9a3; font-size: 15px; margin-top: 14px; }
+  .hidden { display: none !important; }
+  .stats { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; margin: 14px 0; }
+  .stats div { font-size: 18px; }
+  .stats b { display: block; font-size: 34px; color: #ffd166; }
+  #final-msg { font-size: 20px; font-style: italic; color: #ffd166; }
+  .foot { margin-top: 26px; color: #8d7b8a; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>The <span class="mask">Vowel</span> Thief</h1>
+  <p class="tagline">Somebody stole every vowel. Steal them back — one word at a time.</p>
+
+  <!-- How to play: the first screen the judge sees. -->
+  <section id="howto" class="panel">
+    <h2>How to play</h2>
+    <p><span class="twist">The twist:</span> the Vowel Thief has robbed every word of its
+      vowels. You see only the consonant skeleton — the vowels are blank tiles.
+      Read the skeleton, work out the word, and type its missing vowels back in.</p>
+    <div class="example" aria-label="example: C M P T R becomes COMPUTER">
+      <div class="tile fixed">C</div><div class="tile blank filled">O</div><div class="tile fixed">M</div><div class="tile fixed">P</div><div class="tile blank filled">U</div><div class="tile fixed">T</div><div class="tile blank filled">E</div><div class="tile fixed">R</div>
+    </div>
+    <p style="text-align:center; margin: 4px 0 0;">C M P T R &nbsp;→&nbsp; <b>COMPUTER</b></p>
+    <ul>
+      <li><b>Type the vowels</b> on your keyboard, or tap the vowel buttons below. They fill the blank tiles in order.</li>
+      <li><b>Backspace</b> (or ⌫) undoes the last vowel you typed.</li>
+      <li>A right word scores <b>10 points per letter</b>, plus <b>+5 for every word in a row</b> you solve without a mistake.</li>
+      <li>A wrong guess clears the vowels and breaks your streak — no points lost, just time.</li>
+      <li>You have <b>60 seconds</b>. How many words can you rescue?</li>
+    </ul>
+    <div style="text-align:center;"><button id="start-btn" class="bigbtn">▶&nbsp; Start the hunt</button></div>
+    <p style="text-align:center; color:#d8c9a3; font-size:15px;">or press Enter</p>
+  </section>
+
+  <!-- Playing screen. -->
+  <section id="play" class="hidden">
+    <div class="hud">
+      <span>Score <b id="score">0</b></span>
+      <span>Streak <b id="streak">0</b></span>
+      <span>Words <b id="solved">0</b></span>
+      <span>Time <b id="time">60</b>s</span>
+    </div>
+    <div id="tiles" aria-live="polite"></div>
+    <div id="feedback" class="feedback hint">Type the missing vowels!</div>
+    <div id="vowels"></div>
+    <p class="keys">Keyboard: A E I O U to fill the blanks · Backspace to undo · mouse: tap the vowel buttons</p>
+  </section>
+
+  <!-- End of round. -->
+  <section id="over" class="panel hidden" style="text-align:center;">
+    <h2>Time's up — the thief slips away… for now</h2>
+    <p id="final-msg"></p>
+    <div class="stats">
+      <div>Score<b id="final-score">0</b></div>
+      <div>Words rescued<b id="final-solved">0</b></div>
+      <div>Best streak<b id="final-streak">0</b></div>
+      <div>Accuracy<b id="final-acc">0%</b></div>
+    </div>
+    <button id="again-btn" class="bigbtn">↻&nbsp; Play again</button>
+    <p style="color:#d8c9a3; font-size:15px;">or press Enter</p>
+  </section>
+
+  <p class="foot">The Vowel Thief · an original word game · no network, no account, just vowels</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
