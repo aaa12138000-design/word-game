@@ -10,12 +10,30 @@ const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 const ROUND_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
 
+// Best score, kept across rounds in localStorage (0 when nothing is stored).
+const BEST_KEY = 'vowel-thief-best';
+function loadBest() {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+function saveBest(score) {
+  try {
+    localStorage.setItem(BEST_KEY, String(score));
+  } catch {
+    // Private mode or no storage: the best score just does not persist.
+  }
+}
+
 const state = {
   screen: 'howto', // howto | playing | over
   word: '',
   slots: [], // {letter, fixed} per tile; fixed consonants, blank vowels
   filled: [], // vowel letters typed into the blank slots, in order
   score: 0,
+  best: loadBest(), // all-time best score, persisted in localStorage
   streak: 0,
   bestStreak: 0,
   solved: 0,
@@ -119,6 +137,21 @@ function endRound() {
   $('final-streak').textContent = state.bestStreak;
   const acc = state.attempts ? Math.round((state.correct / state.attempts) * 100) : 0;
   $('final-acc').textContent = acc + '%';
+  // Best score: beat it and it is saved for next time.
+  const isNewBest = state.score > state.best;
+  if (isNewBest) {
+    state.best = state.score;
+    saveBest(state.best);
+  }
+  let bestEl = $('final-best');
+  if (!bestEl) {
+    bestEl = document.createElement('div');
+    bestEl.innerHTML = 'Best<b id="final-best">0</b>';
+    document.querySelector('#over .stats').appendChild(bestEl);
+  }
+  $('final-best').textContent = state.best + (isNewBest ? ' ★' : '');
+  const hb = $('howto-best');
+  if (hb) hb.textContent = 'Best: ' + state.best;
   const msg =
     state.score >= 400 ? 'Master Thief-Catcher!' :
     state.score >= 200 ? 'Sharp eyes — the vowels fear you.' :
@@ -217,4 +250,12 @@ $('again-btn').addEventListener('click', startRound);
 
 // Exposed for automated playtests (and curious players): current word + state.
 window.__thief = state;
+
+// Best score on the how-to panel, so returning players see the score to beat.
+const howtoBest = document.createElement('p');
+howtoBest.id = 'howto-best';
+howtoBest.style.cssText = 'text-align:center; color:#ffd166; font-size:17px; margin:6px 0 0;';
+howtoBest.textContent = 'Best: ' + state.best;
+$('howto').appendChild(howtoBest);
+
 renderHud();
